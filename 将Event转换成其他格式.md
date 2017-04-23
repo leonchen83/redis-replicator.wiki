@@ -1,4 +1,5 @@
 ## 首先写一个转换类  
+**简单example,为简单起见,暂不考虑转义字符**  
 
 ```java  
     public static class RedisParseEvent {
