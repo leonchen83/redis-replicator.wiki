@@ -1,0 +1,15 @@
+## java.io.EOFException出现的两种典型场景  
+
+### 1 client-output-buffer-limit slave参数设置引起的EOFException  
+
+* client-output-buffer-limit slave参数设置导致同步缓冲区过小,如果replicator消费event过慢导致服务端缓冲区积压超过限制,则会服务端主动断开与replicator的连接，引发EOFException.  
+  
+* 解决方法:设置client-output-buffer-limit slave 0 0 0  
+* 副作用:有可能服务端缓冲区积压过多导致服务端内存耗尽  
+
+### 2 rdb单个事件处理时间过长引起EOFException  
+
+* preFullSync,postFullSync,rdb事件，这三类事件如果每个事件处理的时间超过配置的readTimeout,则会引发由readTimeout引发的EOFException.  
+
+* 解决方法：调整readTimeout时间或者将事件异步发送的mq中慢慢消费  
+
