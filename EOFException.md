@@ -1,4 +1,4 @@
-## java.io.EOFException出现的两种典型场景  
+## java.io.EOFException出现的三种典型场景  
 
 ### 1 client-output-buffer-limit slave参数设置引起的EOFException  
 
