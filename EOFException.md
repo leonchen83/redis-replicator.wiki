@@ -13,3 +13,8 @@
 
 * 解决方法：调整readTimeout时间或者将事件异步发送的mq中慢慢消费  
 
+### 3 服务端repl-ping-slave-period设置的时间大于replicator的readTimeout  
+
+* 由于服务端ping repliator 的时间比readTimeout要大，导致repliator读超时引发EOFException  
+
+* 解决方法:调小repl-ping-slave-period或者调大readTimeout使得repl-ping-slave-period < readTimeout的不等式成立
