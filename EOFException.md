@@ -9,7 +9,7 @@
 
 ### 2 rdb单个事件处理时间过长引起EOFException  
 
-* preFullSync,postFullSync,rdb事件，这三类事件如果每个事件处理的时间超过配置的 readTimeout ,则会引发由 readTimeout 引发的EOFException.  
+* preFullSync,postFullSync,rdb事件，这三类事件如果每个事件处理的时间超过配置的 readTimeout ,则会产生由 readTimeout 引发的EOFException.  
 
 * 解决方法 : 调整readTimeout时间或者将事件异步发送到MQ中慢慢消费  
 
