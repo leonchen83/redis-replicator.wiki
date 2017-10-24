@@ -1,5 +1,6 @@
-# The [E-BNF](https://en.wikipedia.org/wiki/Extended_Backus%E2%80%93Naur_form)  
+(Everyone can edit this wiki directly.)
 
+# The [E-BNF](https://en.wikipedia.org/wiki/Extended_Backus%E2%80%93Naur_form)  
 
 ```
 RDB        =    'REDIS', $version, [AUX], {DBSELECT, [DBRESIZE], {RECORD}}, '0xFF', [$checksum]
