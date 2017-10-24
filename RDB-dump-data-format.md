@@ -4,11 +4,11 @@
 RDB        =    'REDIS', $version, [AUX], {DBSELECT, [DBRESIZE], {RECORD}}, '0xFF', [$checksum]
 RECORD     =    [EXPIRED], KEY, VALUE
 DBSELECT   =    '0xFE', $length
-AUX        =    {'0xFA', STRING, STRING}              (*Introduced in rdb version 7*)
+AUX        =    {'0xFA', $string, $string}              (*Introduced in rdb version 7*)
 DBRESIZE   =    '0xFB', $length, $length              (*Introduced in rdb version 7*)
 EXPIRED    =    ('0xFD', $second) | ('0xFC', $millisecond)
-KEY        =    STRING
-VALUE      =    $value-type, ( STRING
+KEY        =    $string
+VALUE      =    $value-type, ( $string
                              | $list
                              | $set
                              | $zset
@@ -22,23 +22,21 @@ VALUE      =    $value-type, ( STRING
                              | $zsetziplist
                              | $hashziplist
                              | $listquicklist)         (*Introduced in rdb version 7*)
-STRING    =    $length, $string
 ```
+
+## RECORD
+
+If `EXPIRED` is empty. that represents this key value pair doesn't have an expiry.
 
 ## DBSELECT
 
 The `$length` represents the selected db number.
 
-## DBRESIZE
-
-1. The first `$length` represents db key counts in selected db number.
-2. The second `$length` represents expired keys in selected db number.
-
 ## AUX
 
 Represents aux fields.  
-1. The firset `STRING` represents aux key.
-2. The second `STRING` represents aux value.
+1. The firset `$string` represents aux key.
+2. The second `$string` represents aux value.
 For example:  
 ```
 auxKey='redis-ver', auxValue='4.0.2'
@@ -51,13 +49,14 @@ auxKey='repl-offset', auxValue='0'
 auxKey='repl-stream-db', auxValue='0'
 ```
 
+## DBRESIZE
+
+1. The first `$length` represents db key counts in selected db number.
+2. The second `$length` represents expired keys in selected db number.
+
 ## EXPIRED
 
 Expired by `$second` or by `$millisecond`
-
-## RECORD
-
-If `EXPIRED` is empty. that represents this key value pair doesn't have an expiry.
 
 ## $version
 
@@ -77,20 +76,20 @@ The 4 bytes represent the unix time. This number is an unix timestamp in seconds
 
 A 1 byte flag indicates encoding used to save the Value.
 
-* 0 =  "STRING"
-* 1 =  "$list"
-* 2 =  "$set"
-* 3 =  "$zset"
-* 4 =  "$hash"
-* 5 =  "$zset2"
-* 6 =  "$module"
-* 7 =  "$module2"
-* 9 =  "$hashzipmap"
-* 10 = "$listziplist"
-* 11 = "$setintset"
-* 12 = "$zsetziplist"
-* 13 = "$hashziplist"
-* 14 = "$listquicklist"
+* 0 =  `$string`
+* 1 =  `$list`
+* 2 =  `$set`
+* 3 =  `$zset`
+* 4 =  `$hash`
+* 5 =  `$zset2`
+* 6 =  `$module`
+* 7 =  `$module2`
+* 9 =  `$hashzipmap`
+* 10 = `$listziplist`
+* 11 = `$setintset`
+* 12 = `$zsetziplist`
+* 13 = `$hashziplist`
+* 14 = `$listquicklist`
 
 ## $length
 
@@ -100,7 +99,7 @@ This is how `$length` works :
 1. One byte is read from the stream, and the two most significant bits are read.
 2. If starting bits are `00`, then the next 6 bits represent the length
 3. If starting bits are `01`, then an additional byte is read from the stream. The combined 14 bits represent the length
-4. If starting bits are `11`, then the next object is encoded in a special format. The remaining 6 bits indicate the format. This encoding is generally used to store numbers as strings, or to store encoded strings. See `STRING`
+4. If starting bits are `11`, then the next object is encoded in a special format. The remaining 6 bits indicate the format. This encoding is generally used to store numbers as strings, or to store encoded strings. See `$string`
 5. If read byte are `0x80` then read next 4 bytes represent the length
 6. If read byte are `0x81` then read next 8 bytes represent the length
 
@@ -110,23 +109,18 @@ As a result of this encoding -
 3. Numbers upto 2^32 -1 can be stored in 5 bytes
 4. Numbers upto 2^64 -1 can be stored in 9 bytes
 
-## $checksum
-
-Starting with RDB Version 5, an 8 byte CRC 64 checksum is added to the end of the file. It is possible to disable this checksum via a parameter in redis.conf.
-When checksum is disabled, this field will have zeroes.
-
-## STRING
+## $string
 
 Redis Strings are binary safe - which means you can store anything in them. They do not have any special end-of-string token. It is best to think of Redis Strings as a byte array.
 
 There are three types of Strings in Redis - 
-1. `$string`
+1. Length prefixed strings
 2. An 8, 16 or 32 bit integer
 3. A LZF compressed string
 
-#### $string
+#### Length prefixed strings
 
-`$string` are quite simple. The length of the string in bytes is first encoded using `$length`. After this, the raw bytes of the string are stored.
+Length prefixed strings are quite simple. The length of the string in bytes is first encoded using `$length`. After this, the raw bytes of the string are stored.
 
 #### Integers as String
 
@@ -152,7 +146,7 @@ The compressed string is read as follows -
 A redis list is represented as a sequence of strings.
 
 1. The size of the list `size` is read from the stream using `$length`
-2. `size` strings are read from the stream using `STRING`
+2. `size` strings are read from the stream using `$string`
 3. The list is then re-constructed using these Strings
 
 ## $set
@@ -162,21 +156,21 @@ Sets are encoded exactly like lists.
 ## $zset
 
 1. First, the size of the sorted set `size` is read from the stream using `$length`  
-2. Step 2, `size` strings are read from the stream using `STRING`  
+2. Step 2, `size` strings are read from the stream using `$string`  
 3. Step 3, read 1 byte as `length`, and then read the `length` bytes as string. then convert this string to double.  
 4. The list is then re-constructed using step 2 and step 3.  
 
 ## $hash
 
 1. First, the size of the hash `size` is read from the stream using `$length`
-2. Next, ` 2 * size ` strings are read from the stream using `STRING`
+2. Next, ` 2 * size ` strings are read from the stream using `$string`
 3. Alternate strings are key and values
 4. For example, ` 2 us washington india delhi ` represents the map `{"us" => "washington", "india" => "delhi"}`
 
 ## $zset2
 
 1. First, the size of the sorted set `size` is read from the stream using `$length`  
-2. Step 2, `size` strings are read from the stream using `STRING`  
+2. Step 2, `size` strings are read from the stream using `$string`  
 3. Step 3, read 8 byte as double.  
 4. The list is then re-constructed using step 2 and step 3.  
 
@@ -221,14 +215,14 @@ The structure of a zipmap within this string is as follows -
 `<zmlen><len>"foo"<len><free>"bar"<len>"hello"<len><free>"world"<zmend>`
 
 1. **zmlen** : Is a 1 byte length that holds the size of the zip map. If it is greater than or equal to 254, value is not used. You will have to iterate the entire zip map to find the length.
-2. **len** : Is the length of the following string, which can be either a key or a value. This length is stored in either 1 byte or 5 bytes (yes, it differs from "$length" described above). If the first byte is between 0 and 252, that is the length of the zipmap. If the first byte is 253, then the next 4 bytes read as an unsigned integer represent the length of the zipmap. 254 and 255 are invalid values for this field.
+2. **len** : Is the length of the following string, which can be either a key or a value. This length is stored in either 1 byte or 5 bytes (yes, it differs from `$length` described above). If the first byte is between 0 and 252, that is the length of the zipmap. If the first byte is 253, then the next 4 bytes read as an unsigned integer represent the length of the zipmap. 254 and 255 are invalid values for this field.
 3. **free** : This is always 1 byte, and indicates the number of free bytes _after_ the value. For example, if the value of a key is "America" and its get updated to "USA", 4 free bytes will be available.
 4. **zmend** : Always 255. Indicates the end of the zipmap.
 
 **Worked Example**
 `18 02 06 4d 4b 44 31 47 36 01 00 32 05 59 4e 4e 58 4b 04 00 46 37 54 49 ff ..`
 
-1. Start by decoding this using `STRING`. You will notice that `18` is the length of the string. Accordingly, we will read the next 24 bytes i.e. upto `FF`
+1. Start by decoding this using `$string`. You will notice that `18` is the length of the string. Accordingly, we will read the next 24 bytes i.e. upto `FF`
 2. Now, we are parsing the string starting at `02 06... ` using the `$hashzipmap`
 3. `02` is the number of entries in the hashmap.
 4. `06` is the length of the next string. Since this is less than 254, we don't have to read any additional bytes
@@ -249,7 +243,7 @@ The structure of a zipmap within this string is as follows -
 
 A `$listziplist` is a list that has been serialized to a string. In essence, the elements of the list are stored sequentially along with flags and offsets to allow efficient traversal of the list in both directions.
 
-To parse a ziplist, first a string is read from thee stream using `STRING`. This string is the envelope of the ziplist. The contents of this string represent the ziplist.
+To parse a ziplist, first a string is read from thee stream using `$string`. This string is the envelope of the ziplist. The contents of this string represent the ziplist.
 
 The structure of a ziplist within this string is as follows -
 `<zlbytes><zltail><zllen><entry><entry><zlend>`
@@ -316,7 +310,7 @@ Since an Intset is a binary search tree, the numbers in this set will always be 
 
 An Intset has an external interface of a Set. 
 
-To parse an Intset, first a string is read from thee stream using `STRING`. This string is the envelope of the Intset. The contents of this string represent the Intset.
+To parse an Intset, first a string is read from thee stream using `$string`. This string is the envelope of the Intset. The contents of this string represent the Intset.
 
 Within this string, the Intset has a very simple layout :
 `<encoding><length-of-contents><contents>`
@@ -328,7 +322,7 @@ Within this string, the Intset has a very simple layout :
 **Example**
 `14 04 00 00 00 03 00 00 00 fc ff 00 00 fd ff 00 00 fe ff 00 00 ...`
 
-1. Start by decoding this using `STRING`. `14` is the length of the string, therefore we will read the next 20 bytes till `00`
+1. Start by decoding this using `$string`. `14` is the length of the string, therefore we will read the next 20 bytes till `00`
 2. Now, we start interpreting the string starting at `04 00 00 ... `
 3. The first 4 bytes `04 00 00 00` is the encoding. Since this evaluates to 4, we know we are dealing with 32 bit integers
 4. The next 4 bytes `03 00 00 00` is the length of contents. So, we know we are dealing with 3 integers, each 4 byte long
@@ -360,7 +354,7 @@ Note : This was introduced in rdb version 4. This deprecates zipmap encoding tha
 ## $listquicklist
 
 1. Read length using `$length`.
-2. For each length read string using `STRING`
+2. For each length read string using `$string`
 3. Each string read from step 2 can show the following format `<zlbytes><zltail><zllen><entry>...<entry><zlend>`
 4. Using above steps to re-constructed the list.  
   
@@ -390,6 +384,11 @@ The various encodings of this flag are shown below :
 * |1111xxxx| - (with xxxx between 0000 and 1101) immediate 4 bit integer. Unsigned integer from 0 to 12. The encoded value is actually from 1 to 13 because 0000 and 1111 can not be used, so 1 should be subtracted from the encoded 4 bit value to obtain the right value.
 
 3. **Raw Bytes** : After the special flag, the raw bytes of entry follow. The number of bytes was previously determined as part of the special flag.
+
+## $checksum
+
+Starting with RDB Version 5, an 8 byte CRC 64 checksum is added to the end of the file. It is possible to disable this checksum via a parameter in redis.conf.
+When checksum is disabled, this field will have zeroes.
 
 # References
 
