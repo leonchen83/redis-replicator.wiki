@@ -25,23 +25,23 @@ VALUE      =    $value-type, ( STRING
 STRING    =    $length, $string
 ```
 
-### $version
+## $version
 
-The next 4 bytes store the version number of the rdb format. The 4 bytes are interpreted as ascii characters and then converted to an integer using string to integer conversion.  
+The 4 bytes store the version number of the rdb format. The 4 bytes are interpreted as ascii characters and then converted to an integer using string to integer conversion.  
 
 @00 00 00 03 # Version = 3@
 
-#### $millisecond
+## $millisecond
 
-the next 8 bytes represent the unix time This number is an unix timestamp in milliseconds precision, and represents the expiry of this key.
+the 8 bytes represent the unix time. This number is an unix timestamp in milliseconds precision, and represents the expiry of this key.
 
-#### $second
+## $second
 
-the next 4 bytes represent the unix time This number is an unix timestamp in seconds precision, and represents the expiry of this key.
+the 4 bytes represent the unix time. This number is an unix timestamp in seconds precision, and represents the expiry of this key.
 
-#### $value-type
+## $value-type
 
-A one byte flag indicates encoding used to save the Value.
+A 1 byte flag indicates encoding used to save the Value.
 
 * 0 =  "STRING Encoding"
 * 1 =  "$list Encoding"
@@ -58,7 +58,7 @@ A one byte flag indicates encoding used to save the Value.
 * 13 = "$hashziplist Encoding"
 * 14 = "$listquicklist Encoding"
 
-#### $length
+## $length
 
 Length encoding is used to store the length of the next object in the stream. Length encoding is a variable byte encoding designed to use as few bytes as possible.
 
@@ -74,11 +74,11 @@ As a result of this encoding -
 * Numbers upto and including 16383 can be stored in 2 bytes
 * Numbers upto 2^32 -1 can be stored in 5 bytes
 
-#### $string
+## $string
 
 The length of the string in bytes is first encoded using "$length". After this, the raw bytes of the string are stored.
 
-#### $checksum
+## $checksum
 
 Starting with RDB Version 5, an 8 byte CRC 64 checksum is added to the end of the file. It is possible to disable this checksum via a parameter in redis.conf.
 When checksum is disabled, this field will have zeroes.
@@ -102,37 +102,51 @@ The compressed string is read as follows -
 * The next @clen@ bytes are read from the stream
 * Finally, these bytes are decompressed using LZF algorithm
 
-## List Encoding
+## $list
 
 A redis list is represented as a sequence of strings.
 
-* First, the size of the list @size@ is read from the stream using "Length Encoding"
-* Next, @size@ strings are read from the stream using "String Encoding"
+* First, the size of the list @size@ is read from the stream using "$length"
+* Next, @size@ strings are read from the stream using "STRING"
 * The list is then re-constructed using these Strings
 
-## Set Encoding
+## $set
 
 Sets are encoded exactly like lists. 
 
-## Sorted Set Encoding
+## $zset
 
-* First, the size of the sorted set @size@ is read from the stream using "Length Encoding"
-* TODO
+* First, the size of the sorted set @size@ is read from the stream using "$length"  
+* Step 2, @size@ strings are read from the stream using "STRING"  
+* Step 3, read 1 byte as @double length@, and then read the @double length@ as string. then convert this string to double.  
+* The list is then re-constructed using step 2 and step 3.  
 
-## Hash Encoding
+## $hash
 
 * First, the size of the hash @size@ is read from the stream using "Length Encoding"
 * Next, @ 2 * size @ strings are read from the stream using "String Encoding"
 * Alternate strings are key and values
 * For example, @ 2 us washington india delhi @ represents the map @{"us" => "washington", "india" => "delhi"}@
 
-## Zipmap Encoding
+## $zset2
 
-NOTE : Zipmap encoding are deprecated starting Redis 2.6. Small hashmaps are now encoded using ziplists.
+* First, the size of the sorted set @size@ is read from the stream using "$length"  
+* Step 2, @size@ strings are read from the stream using "STRING"  
+* Step 3, read 8 byte as double.  
+* The list is then re-constructed using step 2 and step 3.  
 
-A Zipmap is a hashmap that has been serialized to a string. In essence, the key value pairs are stored sequentially. Looking up a key in this structure is O(N). This structure is used instead of a dictionary when the number of key value pairs are small.
+## $module
+TODO
+## $module2
+TODO
 
-To parse a zipmap, first a string is read from the stream using "String Encoding". This string is the envelope of the zipmap. The contents of this string represent the zipmap.
+## hashzipmap
+
+NOTE : $hashzipmap encoding are deprecated starting Redis 2.6. Small hashmaps are now encoded using ziplists.
+
+A $hashzipmap is a hashmap that has been serialized to a string. In essence, the key value pairs are stored sequentially. Looking up a key in this structure is O(N). This structure is used instead of a dictionary when the number of key value pairs are small.
+
+To parse a zipmap, first a string is read from the stream using "STRING". This string is the envelope of the zipmap. The contents of this string represent the zipmap.
 
 The structure of a zipmap within this string is as follows - 
 @<zmlen><len>"foo"<len><free>"bar"<len>"hello"<len><free>"world"<zmend>@
@@ -162,9 +176,9 @@ The structure of a zipmap within this string is as follows -
 * Finally, we encounter @FF@, which indicates the end of this zip map
 * Thus, this zip map represents the hash @{"MKD1G6" => "2", "YNNXK" => "F7TI"}@
 
-## Ziplist Encoding
+## $listziplist
 
-A Ziplist is a list that has been serialized to a string. In essence, the elements of the list are stored sequentially along with flags and offsets to allow efficient traversal of the list in both directions.
+A $listziplist is a list that has been serialized to a string. In essence, the elements of the list are stored sequentially along with flags and offsets to allow efficient traversal of the list in both directions.
 
 To parse a ziplist, first a string is read from thee stream using "String Encoding". This string is the envelope of the ziplist. The contents of this string represent the ziplist.
 
@@ -225,15 +239,15 @@ The various encodings of this flag are shown below :
 * Finally, we encounter @ff@, which tells us we have consumed all elements in this ziplist.
 * Thus, this ziplist stores the values @[0x7fffffffffffffff, 65535, 16380, 63]
 
-## Intset Encoding
+## $setintset
 
-An Intset is a binary search tree of integers. The binary tree is implemented in an array of integers. An intset is used when all the elements of the set are integers. An Intset has support for upto 64 bit integers. As an optimization, if the integers can be represented in fewer bytes, the array of integers will be constructed from 16 bit or 32 bit integers. When a new element is inserted, the implementation takes care to upgrade if necessary.
+An $setintset is a binary search tree of integers. The binary tree is implemented in an array of integers. An intset is used when all the elements of the set are integers. An Intset has support for upto 64 bit integers. As an optimization, if the integers can be represented in fewer bytes, the array of integers will be constructed from 16 bit or 32 bit integers. When a new element is inserted, the implementation takes care to upgrade if necessary.
 
 Since an Intset is a binary search tree, the numbers in this set will always be sorted.
 
 An Intset has an external interface of a Set. 
 
-To parse an Intset, first a string is read from thee stream using "String Encoding". This string is the envelope of the Intset. The contents of this string represent the Intset.
+To parse an Intset, first a string is read from thee stream using "STRING". This string is the envelope of the Intset. The contents of this string represent the Intset.
 
 Within this string, the Intset has a very simple layout :
 @<encoding><length-of-contents><contents>@
@@ -252,16 +266,16 @@ Within this string, the Intset has a very simple layout :
 * From now on, we read in groups of 4 bytes, and convert it into a unsigned integer
 * Thus, our intset looks like - @0x0000FFFC, 0x0000FFFD, 0x0000FFFE@. Notice that the integers are in little endian format i.e. least significant bit came first.
 
-## Sorted Set as Ziplist Encoding
+## $zsetziplist
 
-A sorted list in ziplist encoding is stored just like the Ziplist described above. Each element in the sorted set is followed by its score in the ziplist.
+A $zsetziplist encoding is stored just like the Ziplist described above. Each element in the sorted set is followed by its score in the ziplist.
 
 *Example*
 ['Manchester City', 1, 'Manchester United', 2, 'Tottenham', 3]
 
 As you see, the scores follow each element.
 
-## Hashmap in Ziplist Encoding
+## $hashziplist
 
 In this, key=value pairs of a hashmap are stored as successive entries in a ziplist. 
 
@@ -274,3 +288,10 @@ Note : This was introduced in rdb version 4. This deprecates zipmap encoding tha
    
    ["us", "washington", "india", "delhi"]
    
+## $listquicklist
+
+* step 1: read length using '$length'.
+* step 2: for each length read string using 'STRING'
+* step 3: each string read from step 2 can show the following format
+<zlbytes><zltail><zllen><entry>...<entry><zlend>
+* step 4: using above steps to re-constructed the list.
