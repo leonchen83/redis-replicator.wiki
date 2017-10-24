@@ -43,31 +43,31 @@ the 4 bytes represent the unix time. This number is an unix timestamp in seconds
 
 A 1 byte flag indicates encoding used to save the Value.
 
-* 0 =  "STRING Encoding"
-* 1 =  "$list Encoding"
-* 2 =  "$set Encoding"
-* 3 =  "$zset Encoding"
-* 4 =  "$hash Encoding"
-* 5 =  "$zset2 Encoding"
-* 6 =  "$module Encoding"
-* 7 =  "$module2 Encoding"
-* 9 =  "$hashzipmap Encoding"
-* 10 = "$listziplist Encoding"
-* 11 = "$setintset Encoding"
-* 12 = "$zsetziplist Encoding"
-* 13 = "$hashziplist Encoding"
-* 14 = "$listquicklist Encoding"
+* 0 =  "STRING"
+* 1 =  "$list"
+* 2 =  "$set"
+* 3 =  "$zset"
+* 4 =  "$hash"
+* 5 =  "$zset2"
+* 6 =  "$module"
+* 7 =  "$module2"
+* 9 =  "$hashzipmap"
+* 10 = "$listziplist"
+* 11 = "$setintset"
+* 12 = "$zsetziplist"
+* 13 = "$hashziplist"
+* 14 = "$listquicklist"
 
 ## $length
 
-Length encoding is used to store the length of the next object in the stream. Length encoding is a variable byte encoding designed to use as few bytes as possible.
+$length is used to store the length of the next object in the stream. $length is a variable byte encoding designed to use as few bytes as possible.
 
-This is how length encoding works :
+This is how $length works :
 * One byte is read from the stream, and the two most significant bits are read.
 * If starting bits are @00@, then the next 6 bits represent the length
 * If starting bits are @01@, then an additional byte is read from the stream. The combined 14 bits represent the length
 * If starting bits are @10@, then the remaining 6 bits are discarded. Additional 4 bytes are read from the stream, and those 4 bytes represent the length (in big endian format in RDB version 6)
-* If starting bits are @11@, then the next object is encoded in a special format. The remaining 6 bits indicate the format. This encoding is generally used to store numbers as strings, or to store encoded strings. See String Encoding
+* If starting bits are @11@, then the next object is encoded in a special format. The remaining 6 bits indicate the format. This encoding is generally used to store numbers as strings, or to store encoded strings. See 'STRING'
 
 As a result of this encoding - 
 * Numbers upto and including 63 can be stored in 1 byte
@@ -85,7 +85,7 @@ When checksum is disabled, this field will have zeroes.
 
 #### Integers as String
 
-First read the section "Length Encoding", specifically the part when the first two bits are @11@. In this case, the remaining 6 bits are read.
+First read the section "$length", specifically the part when the first two bits are @11@. In this case, the remaining 6 bits are read.
 If the value of those 6 bits is - 
 * 0 indicates that an 8 bit integer follows
 * 1 indicates that a 16 bit integer follows
@@ -93,12 +93,12 @@ If the value of those 6 bits is -
 
 #### Compressed Strings
 
-First read the section "Length Encoding", specifically the part when the first two bits are @11@. In this case, the remaining 6 bits are read.
+First read the section "$length", specifically the part when the first two bits are @11@. In this case, the remaining 6 bits are read.
 If the value of those 6 bits is 4, it indicates that a compressed string follows.
 
 The compressed string is read as follows - 
-* The compressed length @clen@ is read from the stream using "Length Encoding"
-* The uncompressed length is read from the stream using "Length Encoding"
+* The compressed length @clen@ is read from the stream using "$length"
+* The uncompressed length is read from the stream using "$length"
 * The next @clen@ bytes are read from the stream
 * Finally, these bytes are decompressed using LZF algorithm
 
@@ -123,8 +123,8 @@ Sets are encoded exactly like lists.
 
 ## $hash
 
-* First, the size of the hash @size@ is read from the stream using "Length Encoding"
-* Next, @ 2 * size @ strings are read from the stream using "String Encoding"
+* First, the size of the hash @size@ is read from the stream using "$length"
+* Next, @ 2 * size @ strings are read from the stream using "STRING"
 * Alternate strings are key and values
 * For example, @ 2 us washington india delhi @ represents the map @{"us" => "washington", "india" => "delhi"}@
 
@@ -140,7 +140,7 @@ TODO
 ## $module2
 TODO
 
-## hashzipmap
+## $hashzipmap
 
 NOTE : $hashzipmap encoding are deprecated starting Redis 2.6. Small hashmaps are now encoded using ziplists.
 
@@ -152,14 +152,14 @@ The structure of a zipmap within this string is as follows -
 @<zmlen><len>"foo"<len><free>"bar"<len>"hello"<len><free>"world"<zmend>@
 
 * *zmlen* : Is a 1 byte length that holds the size of the zip map. If it is greater than or equal to 254, value is not used. You will have to iterate the entire zip map to find the length.
-* *len* : Is the length of the following string, which can be either a key or a value. This length is stored in either 1 byte or 5 bytes (yes, it differs from "Length Encoding" described above). If the first byte is between 0 and 252, that is the length of the zipmap. If the first byte is 253, then the next 4 bytes read as an unsigned integer represent the length of the zipmap. 254 and 255 are invalid values for this field.
+* *len* : Is the length of the following string, which can be either a key or a value. This length is stored in either 1 byte or 5 bytes (yes, it differs from "$length" described above). If the first byte is between 0 and 252, that is the length of the zipmap. If the first byte is 253, then the next 4 bytes read as an unsigned integer represent the length of the zipmap. 254 and 255 are invalid values for this field.
 * *free* : This is always 1 byte, and indicates the number of free bytes _after_ the value. For example, if the value of a key is "America" and its get updated to "USA", 4 free bytes will be available.
 * *zmend* : Always 255. Indicates the end of the zipmap.
 
 *Worked Example*
 @18 02 06 4d 4b 44 31 47 36 01 00 32 05 59 4e 4e 58 4b 04 00 46 37 54 49 ff ..@
 
-* Start by decoding this using "String Encoding". You will notice that @18@ is the length of the string. Accordingly, we will read the next 24 bytes i.e. upto @ff@
+* Start by decoding this using "STRING". You will notice that @18@ is the length of the string. Accordingly, we will read the next 24 bytes i.e. upto @ff@
 * Now, we are parsing the string starting at @02 06... @ using the "Zipmap Encoding"
 * @02@ is the number of entries in the hashmap.
 * @06@ is the length of the next string. Since this is less than 254, we don't have to read any additional bytes
@@ -180,7 +180,7 @@ The structure of a zipmap within this string is as follows -
 
 A $listziplist is a list that has been serialized to a string. In essence, the elements of the list are stored sequentially along with flags and offsets to allow efficient traversal of the list in both directions.
 
-To parse a ziplist, first a string is read from thee stream using "String Encoding". This string is the envelope of the ziplist. The contents of this string represent the ziplist.
+To parse a ziplist, first a string is read from thee stream using "STRING". This string is the envelope of the ziplist. The contents of this string represent the ziplist.
 
 The structure of a ziplist within this string is as follows -
 @<zlbytes><zltail><zllen><entry><entry><zlend>@
@@ -218,7 +218,7 @@ The various encodings of this flag are shown below :
 
 </pre>
 
-* Start by decoding this using "String Encoding". @23@ is the length of the string, therefore we will read the next 35 bytes till @ff@
+* Start by decoding this using "STRING". @23@ is the length of the string, therefore we will read the next 35 bytes till @ff@
 * Now, we are parsing the string starting at @23 00 00 ...@ using "Ziplist encoding"
 * The first 4 bytes @23 00 00 00@ represent the total length in bytes of this ziplist. Notice that this is in little endian format
 * The next 4 bytes @1e 00 00 00@ represent the offset to the tail entry. @1e@ = 30, and this is a 0 based offset. 0th position = @23@, 1st position = @00@ and so on. It follows that the last entry starts at @04 c0 3f 00 ..@
@@ -259,7 +259,7 @@ Within this string, the Intset has a very simple layout :
 *Example*
 @14 04 00 00 00 03 00 00 00 fc ff 00 00 fd ff 00 00 fe ff 00 00 ...@
 
-* Start by decoding this using "String Encoding". @14@ is the length of the string, therefore we will read the next 20 bytes till @00@
+* Start by decoding this using "STRING". @14@ is the length of the string, therefore we will read the next 20 bytes till @00@
 * Now, we start interpreting the string starting at @04 00 00 ... @
 * The first 4 bytes @04 00 00 00@ is the encoding. Since this evaluates to 4, we know we are dealing with 32 bit integers
 * The next 4 bytes @03 00 00 00@ is the length of contents. So, we know we are dealing with 3 integers, each 4 byte long
