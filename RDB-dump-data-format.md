@@ -184,7 +184,7 @@ Sets are encoded exactly like lists.
 1. Above step 1 read the 64 bits long are `-8797388646930352128L`
 2. First 54 bits are `100001011110100101100101101000101101110010101001011110`
 3. Group every 6 bits: `100001`, `011110`, `100101`, `100101`, `101000`, `101101`, `1100101`, `010010`, `011110`
-4. Convert groups bits to int: `33`, `30`, `37`, `37`, `40`, `45`, `50`, `41`, `30`
+4. Converted groups bits to int: `33`, `30`, `37`, `37`, `40`, `45`, `50`, `41`, `30`
 5. Lookup table `[A-Za-z0-9-_]` using result of step 4, We can get module name is `hellotype`
 6. The last 10 bits `0000000000` to int `&1023` is module version, We can get module version is `0`
 
@@ -199,7 +199,7 @@ Sets are encoded exactly like lists.
 1. Above step 1 read the 64 bits long are `-8797388646930352128L`
 2. First 54 bits are `100001011110100101100101101000101101110010101001011110`
 3. Group every 6 bits: `100001`, `011110`, `100101`, `100101`, `101000`, `101101`, `1100101`, `010010`, `011110`
-4. Convert groups bits to int: `33`, `30`, `37`, `37`, `40`, `45`, `50`, `41`, `30`
+4. Converted groups bits to int: `33`, `30`, `37`, `37`, `40`, `45`, `50`, `41`, `30`
 5. Lookup table `[A-Za-z0-9-_]` using result of step 4, We can get module name is `hellotype`
 6. The last 10 bits `0000000000` to int `&1023` is module version, We can get module version is `0`
 
