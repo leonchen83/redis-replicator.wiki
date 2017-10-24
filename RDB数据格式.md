@@ -7,6 +7,14 @@ At a high level, the RDB file has the following structure
 00 00 00 03                 # RDB Version Number in big endian. In this case, version = 0003 = 3
 ----------------------------
 FE 00                       # FE = code that indicates database selector. db number = 00
+----------------------------
+FA                          # FA indicates aux field(Introduced in rdb version 7).
+$string-encoded-key         # aux field key.
+$string-encoded-value       # aux field value.
+----------------------------
+FB                          # FB indicates resize db(Introduced in rdb version 7).
+$length-encoding            # db size.
+$length-encoding            # expired key count.
 ----------------------------# Key-Value pair starts
 FD $unsigned int            # FD indicates "expiry time in seconds". After that, expiry time is read as a 4 byte unsigned int
 $value-type                 # 1 byte flag indicating the type of value - set, map, sorted set etc.
@@ -48,6 +56,14 @@ A Redis instance can have multiple databases.
 
 A single byte @0xFE@ flags the start of the database selector. After this byte, a variable length field indicates the database number. See the section "Length Encoding" to understand how to read this database number.
 
+### Aux field
+
+TODO
+
+### Resize db
+
+TODO
+
 ### Key Value Pairs
 
 After the database selector, the file contains a sequence of key value pairs.
@@ -76,11 +92,15 @@ A one byte flag indicates encoding used to save the Value.
 * 2 =  "Set Encoding"
 * 3 =  "Sorted Set Encoding"
 * 4 =  "Hash Encoding"
-* 9 =  "Zipmap Encoding"
+* 5 =  "Sorted Set 2 Encoding"(Introduced in rdb version 8)
+* 6 =  "Module Encoding"(Introduced in rdb version 8)
+* 7 =  "Module 2 Encoding"(Introduced in rdb version 8)
+* 9 =  "Zipmap 2 Encoding"
 * 10 = "Ziplist Encoding"
 * 11 = "Intset Encoding"
 * 12 = "Sorted Set in Ziplist Encoding"
 * 13 = "Hashmap in Ziplist Encoding" (Introduced in rdb version 4)
+* 14 = "Quick List Encoding" (Introduced in rdb version 7)
 
 #### Key 
 
@@ -123,7 +143,7 @@ There are three types of Strings in Redis -
 
 Length prefixed strings are quite simple. The length of the string in bytes is first encoded using "Length Encoding". After this, the raw bytes of the string are stored.
 
-h4. Integers as String
+#### Integers as String
 
 First read the section "Length Encoding", specifically the part when the first two bits are @11@. In this case, the remaining 6 bits are read.
 If the value of those 6 bits is - 
@@ -159,7 +179,7 @@ Sets are encoded exactly like lists.
 * First, the size of the sorted set @size@ is read from the stream using "Length Encoding"
 * TODO
 
-h2. Hash Encoding
+## Hash Encoding
 
 * First, the size of the hash @size@ is read from the stream using "Length Encoding"
 * Next, @ 2 * size @ strings are read from the stream using "String Encoding"
