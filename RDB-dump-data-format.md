@@ -74,14 +74,23 @@ As a result of this encoding -
 2. Numbers upto and including 16383 can be stored in 2 bytes
 3. Numbers upto 2^32 -1 can be stored in 5 bytes
 
-## $string
-
-The length of the string in bytes is first encoded using "$length". After this, the raw bytes of the string are stored.
-
 ## $checksum
 
 Starting with RDB Version 5, an 8 byte CRC 64 checksum is added to the end of the file. It is possible to disable this checksum via a parameter in redis.conf.
 When checksum is disabled, this field will have zeroes.
+
+## STRING
+
+Redis Strings are binary safe - which means you can store anything in them. They do not have any special end-of-string token. It is best to think of Redis Strings as a byte array.
+
+There are three types of Strings in Redis - 
+# Length prefixed strings
+# An 8, 16 or 32 bit integer
+# A LZF compressed string
+
+#### $string
+
+Length prefixed strings are quite simple. The length of the string in bytes is first encoded using "$length". After this, the raw bytes of the string are stored.
 
 #### Integers as String
 
