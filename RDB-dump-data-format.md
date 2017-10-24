@@ -84,13 +84,13 @@ When checksum is disabled, this field will have zeroes.
 Redis Strings are binary safe - which means you can store anything in them. They do not have any special end-of-string token. It is best to think of Redis Strings as a byte array.
 
 There are three types of Strings in Redis - 
-# Length prefixed strings
-# An 8, 16 or 32 bit integer
-# A LZF compressed string
+1. $string
+2. An 8, 16 or 32 bit integer
+3. A LZF compressed string
 
 #### $string
 
-Length prefixed strings are quite simple. The length of the string in bytes is first encoded using "$length". After this, the raw bytes of the string are stored.
+$string are quite simple. The length of the string in bytes is first encoded using "$length". After this, the raw bytes of the string are stored.
 
 #### Integers as String
 
