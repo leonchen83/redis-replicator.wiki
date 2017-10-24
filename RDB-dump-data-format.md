@@ -357,3 +357,6 @@ The various encodings of this flag are shown below :
 
 3. *Raw Bytes* : After the special flag, the raw bytes of entry follow. The number of bytes was previously determined as part of the special flag.
 
+# References
+
+* [Redis RDB Dump File Format](https://github.com/sripathikrishnan/redis-rdb-tools/wiki/Redis-RDB-Dump-File-Format)  
