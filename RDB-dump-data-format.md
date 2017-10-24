@@ -96,7 +96,7 @@ A 1 byte flag indicates encoding used to save the Value.
 `$length` is used to store the length of the next object in the stream. `$length` is a variable byte encoding designed to use as few bytes as possible.
 
 This is how `$length` works :
-1. One byte is read from the stream, and the two most significant bits are read.
+1. 1 byte is read from the stream, and the 2 most significant bits are read.
 2. If starting bits are `00`, then the next 6 bits represent the length
 3. If starting bits are `01`, then an additional byte is read from the stream. The combined 14 bits represent the length
 4. If starting bits are `11`, then the next object is encoded in a special format. The remaining 6 bits indicate the format. This encoding is generally used to store numbers as strings, or to store encoded strings. See `$string`
@@ -157,7 +157,7 @@ Sets are encoded exactly like lists.
 
 1. First, the size of the sorted set `size` is read from the stream using `$length`  
 2. Step 2, `size` strings are read from the stream using `$string`  
-3. Step 3, read 1 byte as `length`, and then read the `length` bytes as string. then convert this string to double.  
+3. Step 3, read 1 byte as `length`, and then read the `length` bytes as string. then converted this string to double.  
 4. The list is then re-constructed using step 2 and step 3.  
 
 ## $hash
@@ -261,9 +261,9 @@ Each entry in the zip list has the following format :
 
 2. **Special flag** : This flag indicates whether the entry is a string or an integer. It also indicates the length of the string, or the size of the integer. 
 The various encodings of this flag are shown below :
-* |00pppppp| - 1 byte : String value with length less than or equal to 63 bytes (6 bits).
-* |01pppppp|qqqqqqqq| - 2 bytes : String value with length less than or equal to 16383 bytes (14 bits).
-* |10______|qqqqqqqq|rrrrrrrr|ssssssss|tttttttt| - 5 bytes : String value with length greater than or equal to 16384 bytes.
+* |00xxxxxx| - 1 byte : String value with length less than or equal to 63 bytes (6 bits).
+* |01xxxxxx|xxxxxxxx| - 2 bytes : String value with length less than or equal to 16383 bytes (14 bits).
+* |10______|xxxxxxxx|xxxxxxxx|xxxxxxxx|xxxxxxxx| - 5 bytes : String value with length greater than or equal to 16384 bytes.
 * |1100____| - Read next 2 bytes as a 16 bit signed integer
 * |1101____| - Read next 4 bytes as a 32 bit signed integer
 * |1110____| - Read next 8 bytes as a 64 bit signed integer
@@ -281,7 +281,7 @@ The various encodings of this flag are shown below :
 
 </pre>
 
-1. Start by decoding this using `$string`. `23` is the length of the string, therefore we will read the next 35 bytes till `FF`
+1. Start by decoding this using `$string`. `23` is the length of the string, therefore we will read the next 35 bytes till `ff`
 2. Now, we are parsing the string starting at `23 00 00 ...` using `$hashzipmap`
 3. The first 4 bytes `23 00 00 00` represent the total length in bytes of this ziplist. Notice that this is in little endian format
 4. The next 4 bytes `1e 00 00 00` represent the offset to the tail entry. `1e` = 30, and this is a 0 based offset. 0th position = `23`, 1st position = `00` and so on. It follows that the last entry starts at `04 c0 3f 00 ..`
@@ -344,12 +344,12 @@ In this, key=value pairs of a hashmap are stored as successive entries in a zipl
 
 Note : This was introduced in rdb version 4. This deprecates zipmap encoding that was used in earlier versions.
 
-*Example*
-   {"us" => "washington", "india" => "delhi"} 
+**Example**
+   `{"us" => "washington", "india" => "delhi"} `
    
    is stored in a ziplist as :
    
-   ["us", "washington", "india", "delhi"]
+   `["us", "washington", "india", "delhi"]`
    
 ## $listquicklist
 
@@ -373,9 +373,9 @@ Each entry in the zip list has the following format :
 
 2. **Special flag** : This flag indicates whether the entry is a string or an integer. It also indicates the length of the string, or the size of the integer. 
 The various encodings of this flag are shown below :
-* |00pppppp| - 1 byte : String value with length less than or equal to 63 bytes (6 bits).
-* |01pppppp|qqqqqqqq| - 2 bytes : String value with length less than or equal to 16383 bytes (14 bits).
-* |10______|qqqqqqqq|rrrrrrrr|ssssssss|tttttttt| - 5 bytes : String value with length greater than or equal to 16384 bytes.
+* |00xxxxxx| - 1 byte : String value with length less than or equal to 63 bytes (6 bits).
+* |01xxxxxx|xxxxxxxx| - 2 bytes : String value with length less than or equal to 16383 bytes (14 bits).
+* |10______|xxxxxxxx|xxxxxxxx|xxxxxxxx|xxxxxxxx| - 5 bytes : String value with length greater than or equal to 16384 bytes.
 * |1100____| - Read next 2 bytes as a 16 bit signed integer
 * |1101____| - Read next 4 bytes as a 32 bit signed integer
 * |1110____| - Read next 8 bytes as a 64 bit signed integer
