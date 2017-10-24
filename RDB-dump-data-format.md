@@ -25,6 +25,39 @@ VALUE      =    $value-type, ( STRING
 STRING    =    $length, $string
 ```
 
+## DBSELECT
+
+The `$length` represents the selected db number.
+
+## DBRESIZE
+
+1. The first `$length` represents db key counts in selected db number.
+2. The second `$length` represents expired keys in selected db number.
+
+## AUX
+
+Represents aux fields.  
+1. The firset `STRING` represents aux key.
+2. The second `STRING` represents aux value.
+For example:  
+```
+auxKey='redis-ver', auxValue='3.9.102'
+auxKey='redis-bits', auxValue='64'
+auxKey='ctime', auxValue='1486560833'
+auxKey='used-mem', auxValue='568376'
+auxKey='aof-preamble', auxValue='0'
+auxKey='repl-id', auxValue='ff8b0d184a8f5d5a849fa23fb0f832f13ecfcdb8'
+auxKey='repl-offset', auxValue='0'
+```
+
+## EXPIRED
+
+Expired by `$second` or by `$millisecond`
+
+## RECORD
+
+If `EXPIRED` is empty. that represents this key value pair doesn't have an expiry.
+
 ## $version
 
 The 4 bytes store the version number of the rdb format. The 4 bytes are interpreted as ascii characters and then converted to an integer using string to integer conversion.  
@@ -129,7 +162,7 @@ Sets are encoded exactly like lists.
 
 1. First, the size of the sorted set `size` is read from the stream using `$length`  
 2. Step 2, `size` strings are read from the stream using `STRING`  
-3. Step 3, read 1 byte as `double length`, and then read the `double length` as string. then convert this string to double.  
+3. Step 3, read 1 byte as `length`, and then read the `length` bytes as string. then convert this string to double.  
 4. The list is then re-constructed using step 2 and step 3.  
 
 ## $hash
