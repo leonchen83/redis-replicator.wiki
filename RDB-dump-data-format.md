@@ -1,120 +1,64 @@
-## High Level Algorithm to parse RDB
+The [E-BNF](https://en.wikipedia.org/wiki/Extended_Backus%E2%80%93Naur_form)  
 
-At a high level, the RDB file has the following structure
 ```
-----------------------------# RDB is a binary format. There are no new lines or spaces in the file.
-52 45 44 49 53              # Magic String "REDIS"
-00 00 00 03                 # RDB Version Number in big endian. In this case, version = 0003 = 3
-----------------------------
-FE 00                       # FE = code that indicates database selector. db number = 00
-----------------------------
-FA                          # FA indicates aux field(Introduced in rdb version 7).
-$string-encoded-key         # aux field key.
-$string-encoded-value       # aux field value.
-----------------------------
-FB                          # FB indicates resize db(Introduced in rdb version 7).
-$length-encoding            # db size.
-$length-encoding            # expired key count.
-----------------------------# Key-Value pair starts
-FD $unsigned int            # FD indicates "expiry time in seconds". After that, expiry time is read as a 4 byte unsigned int
-$value-type                 # 1 byte flag indicating the type of value - set, map, sorted set etc.
-$string-encoded-key         # The key, encoded as a redis string
-$encoded-value              # The value. Encoding depends on $value-type
-----------------------------
-FC $unsigned long           # FC indicates "expiry time in ms". After that, expiry time is read as a 8 byte unsigned long
-$value-type                 # 1 byte flag indicating the type of value - set, map, sorted set etc.
-$string-encoded-key         # The key, encoded as a redis string
-$encoded-value              # The value. Encoding depends on $value-type
-----------------------------
-$value-type                 # This key value pair doesn't have an expiry. $value_type guaranteed != to FD, FC, FE and FF
-$string-encoded-key
-$encoded-value
-----------------------------
-FE $length-encoding         # Previous db ends, next db starts. Database number read using length encoding.
-----------------------------
-...                         # Key value pairs for this database, additonal database
-                            
-FF                          ## End of RDB file indicator
-8 byte checksum             ## CRC 64 checksum of the entire file.
+RDB        =    'REDIS', $version, [AUX], {DBSELECT, [DBRESIZE], {RECORD}}, '0xFF', $checksum
+RECORD     =    [EXPIRED], KEY, VALUE
+DBSELECT   =    '0xFE', $length
+AUX        =    '0xFA', STRING, STRING                (*Introduced in rdb version 7*)
+DBRESIZE   =    '0xFB', $length, $length              (*Introduced in rdb version 7*)
+EXPIRED    =    ('0xFD', $second) | ('0xFC', $millisecond)
+KEY        =    STRING
+VALUE      =    $value-type, ( STRING
+                             | $list
+                             | $set
+                             | $zset
+                             | $hash
+                             | $zset2                  (*Introduced in rdb version 8*)
+                             | $module                 (*Introduced in rdb version 8*)
+                             | $module2                (*Introduced in rdb version 8*)
+                             | $hashzipmap
+                             | $listziplist
+                             | $setintset
+                             | $zsetziplist
+                             | $hashziplist
+                             | $listquicklist)         (*Introduced in rdb version 7*)
+STRING    =    $length, $string
 ```
 
-### Magic Number
-
-The file starts off with the magic string "REDIS". This is a quick sanity check to know we are dealing with a redis rdb file.
-
-@52 45 44 49 53  # "REDIS"@
-
-### RDB Version Number
+### $version
 
 The next 4 bytes store the version number of the rdb format. The 4 bytes are interpreted as ascii characters and then converted to an integer using string to integer conversion.  
 
 @00 00 00 03 # Version = 3@
 
-### Database Selector
+#### $millisecond
 
-A Redis instance can have multiple databases.
+the next 8 bytes represent the unix time This number is an unix timestamp in milliseconds precision, and represents the expiry of this key.
 
-A single byte @0xFE@ flags the start of the database selector. After this byte, a variable length field indicates the database number. See the section "Length Encoding" to understand how to read this database number.
+#### $second
 
-### Aux field
+the next 4 bytes represent the unix time This number is an unix timestamp in seconds precision, and represents the expiry of this key.
 
-TODO
-
-### Resize db
-
-TODO
-
-### Key Value Pairs
-
-After the database selector, the file contains a sequence of key value pairs.
-
-Each key value pair has 4 parts -
-* Key Expiry Timestamp. This is optional
-* One byte flag indicating the value type
-* The key, encoded as a Redis String. See "Redis String Encoding"
-* The value, encoded according to the value type. See "Redis Value Encoding"
-
-#### Key Expiry Timestamp
-
-This section starts with a one byte flag. A value of @FD@ indicates expiry is specified in seconds. A value of @FC@ indicates expiry in specified in milliseconds.
-
-If time is specified in ms, the next 8 bytes represent the unix time  This number is an unix time stamp in either seconds or milliseconds precision, and represents the expiry of this key.
-
-See the section "Redis Length Encoding" on how this number is encoded.
-
-During the import process, keys that have expired must be discarded.
-
-#### Value Type
+#### $value-type
 
 A one byte flag indicates encoding used to save the Value.
-* 0 =  "String Encoding"
-* 1 =  "List Encoding"
-* 2 =  "Set Encoding"
-* 3 =  "Sorted Set Encoding"
-* 4 =  "Hash Encoding"
-* 5 =  "Sorted Set 2 Encoding"(Introduced in rdb version 8)
-* 6 =  "Module Encoding"(Introduced in rdb version 8)
-* 7 =  "Module 2 Encoding"(Introduced in rdb version 8)
-* 9 =  "Zipmap 2 Encoding"
-* 10 = "Ziplist Encoding"
-* 11 = "Intset Encoding"
-* 12 = "Sorted Set in Ziplist Encoding"
-* 13 = "Hashmap in Ziplist Encoding" (Introduced in rdb version 4)
-* 14 = "Quick List Encoding" (Introduced in rdb version 7)
 
-#### Key 
+* 0 =  "STRING Encoding"
+* 1 =  "$list Encoding"
+* 2 =  "$set Encoding"
+* 3 =  "$zset Encoding"
+* 4 =  "$hash Encoding"
+* 5 =  "$zset2 Encoding"
+* 6 =  "$module Encoding"
+* 7 =  "$module2 Encoding"
+* 9 =  "$hashzipmap Encoding"
+* 10 = "$listziplist Encoding"
+* 11 = "$setintset Encoding"
+* 12 = "$zsetziplist Encoding"
+* 13 = "$hashziplist Encoding"
+* 14 = "$listquicklist Encoding"
 
-The key is simply encoded as a Redis string. See the section "String Encoding" to learn how the key is encoded.
-
-#### Value
-
-The encoding of the value depends on the value type flag.
-
-* When value type = 0, the value is a simple string.
-* When value type is one of 9, 10, 11 or 12, the value is wrapped in a string. After reading the string, it must be parsed further.
-* When value type is one of 1, 2, 3 or 4, the value is a sequence of strings. This sequence of strings is used to construct a list, set, sorted set or hashmap.
-
-## Length Encoding
+#### $length
 
 Length encoding is used to store the length of the next object in the stream. Length encoding is a variable byte encoding designed to use as few bytes as possible.
 
@@ -130,18 +74,14 @@ As a result of this encoding -
 * Numbers upto and including 16383 can be stored in 2 bytes
 * Numbers upto 2^32 -1 can be stored in 5 bytes
 
-## String Encoding
+#### $string
 
-Redis Strings are binary safe - which means you can store anything in them. They do not have any special end-of-string token. It is best to think of Redis Strings as a byte array.
+The length of the string in bytes is first encoded using "$length". After this, the raw bytes of the string are stored.
 
-There are three types of Strings in Redis - 
-* Length prefixed strings
-* An 8, 16 or 32 bit integer
-* A LZF compressed string
+#### $checksum
 
-#### Length Prefixed String
-
-Length prefixed strings are quite simple. The length of the string in bytes is first encoded using "Length Encoding". After this, the raw bytes of the string are stored.
+Starting with RDB Version 5, an 8 byte CRC 64 checksum is added to the end of the file. It is possible to disable this checksum via a parameter in redis.conf.
+When checksum is disabled, this field will have zeroes.
 
 #### Integers as String
 
@@ -334,8 +274,3 @@ Note : This was introduced in rdb version 4. This deprecates zipmap encoding tha
    
    ["us", "washington", "india", "delhi"]
    
-
-## CRC64 Check Sum
-
-Starting with RDB Version 5, an 8 byte CRC 64 checksum is added to the end of the file. It is possible to disable this checksum via a parameter in redis.conf.
-When checksum is disabled, this field will have zeroes.
