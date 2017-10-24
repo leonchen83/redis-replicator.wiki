@@ -48,6 +48,7 @@ auxKey='used-mem', auxValue='568376'
 auxKey='aof-preamble', auxValue='0'
 auxKey='repl-id', auxValue='ff8b0d184a8f5d5a849fa23fb0f832f13ecfcdb8'
 auxKey='repl-offset', auxValue='0'
+auxKey='repl-stream-db', auxValue='0'
 ```
 
 ## EXPIRED
