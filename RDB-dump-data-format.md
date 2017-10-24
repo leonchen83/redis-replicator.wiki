@@ -209,7 +209,7 @@ NOTE : `$hashzipmap` encoding are deprecated starting Redis 2.6. Small hashmaps 
 
 A `$hashzipmap` is a hashmap that has been serialized to a string. In essence, the key value pairs are stored sequentially. Looking up a key in this structure is O(N). This structure is used instead of a dictionary when the number of key value pairs are small.
 
-To parse a zipmap, first a string is read from the stream using "STRING". This string is the envelope of the zipmap. The contents of this string represent the zipmap.
+To parse a zipmap, first a string is read from the stream using "$string". This string is the envelope of the zipmap. The contents of this string represent the zipmap.
 
 The structure of a zipmap within this string is as follows - 
 `<zmlen><len>"foo"<len><free>"bar"<len>"hello"<len><free>"world"<zmend>`
@@ -281,7 +281,7 @@ The various encodings of this flag are shown below :
 
 </pre>
 
-1. Start by decoding this using `STRING`. `23` is the length of the string, therefore we will read the next 35 bytes till `FF`
+1. Start by decoding this using `$string`. `23` is the length of the string, therefore we will read the next 35 bytes till `FF`
 2. Now, we are parsing the string starting at `23 00 00 ...` using `$hashzipmap`
 3. The first 4 bytes `23 00 00 00` represent the total length in bytes of this ziplist. Notice that this is in little endian format
 4. The next 4 bytes `1e 00 00 00` represent the offset to the tail entry. `1e` = 30, and this is a 0 based offset. 0th position = `23`, 1st position = `00` and so on. It follows that the last entry starts at `04 c0 3f 00 ..`
