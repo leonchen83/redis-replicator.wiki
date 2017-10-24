@@ -107,7 +107,7 @@ The compressed string is read as follows -
 A redis list is represented as a sequence of strings.
 
 * First, the size of the list `size` is read from the stream using "$length"
-* Next, @size` strings are read from the stream using "STRING"
+* Next, `size` strings are read from the stream using "STRING"
 * The list is then re-constructed using these Strings
 
 ## $set
@@ -219,7 +219,7 @@ The various encodings of this flag are shown below :
 </pre>
 
 * Start by decoding this using "STRING". `23` is the length of the string, therefore we will read the next 35 bytes till `FF`
-* Now, we are parsing the string starting at @23 00 00 ...@ using "$hashzipmap"
+* Now, we are parsing the string starting at `23 00 00 ...` using "$hashzipmap"
 * The first 4 bytes `23 00 00 00` represent the total length in bytes of this ziplist. Notice that this is in little endian format
 * The next 4 bytes `1e 00 00 00` represent the offset to the tail entry. `1e` = 30, and this is a 0 based offset. 0th position = `23`, 1st position = `00` and so on. It follows that the last entry starts at `04 c0 3f 00 ..`
 * The next 2 bytes `04 00` represent the number of entries in this list.
@@ -292,6 +292,32 @@ Note : This was introduced in rdb version 4. This deprecates zipmap encoding tha
 
 * step 1: read length using '$length'.
 * step 2: for each length read string using 'STRING'
-* step 3: each string read from step 2 can show the following format
-<zlbytes><zltail><zllen><entry>...<entry><zlend>
-* step 4: using above steps to re-constructed the list.
+* step 3: each string read from step 2 can show the following format `<zlbytes><zltail><zllen><entry>...<entry><zlend>`
+* step 4: using above steps to re-constructed the list.  
+  
+  
+* *zlbytes* : This is a 4 byte unsigned integer representing the total size in bytes of the zip list. The 4 bytes are in little endian format - the least signinficant bit comes first.
+* *zltail* : This is a 4 byte unsigned integer in little endian format. It represents the offset to the tail (i.e. last) entry in the zip list
+* *zllen* : This is a 2 byte unsigned integer in little endian format. It represents the number of entries in this zip list
+* *entry* : An entry represents an element in the zip list. Details below
+* *zlend* : Is always equal to `255`. It represents the end of the zip list.
+
+Each entry in the zip list has the following format :
+`<length-prev-entry><special-flag><raw-bytes-of-entry>`
+
+*length-prev-entry* : This field stores the length of the previous entry, or 0 if this is the first entry. This allows easy traversal of the list in the reverse direction. This length is stored in either 1 byte or in 5 bytes. If the first byte is less than or equal to 253, it is considered as the length. If the first byte is 254, then the next 4 bytes are used to store the length. The 4 bytes are read as an unsigned integer.
+
+*Special flag* : This flag indicates whether the entry is a string or an integer. It also indicates the length of the string, or the size of the integer. 
+The various encodings of this flag are shown below :
+* |00pppppp| - 1 byte : String value with length less than or equal to 63 bytes (6 bits).
+* |01pppppp|qqqqqqqq| - 2 bytes : String value with length less than or equal to 16383 bytes (14 bits).
+* |10______|qqqqqqqq|rrrrrrrr|ssssssss|tttttttt| - 5 bytes : String value with length greater than or equal to 16384 bytes.
+* |1100____| - Read next 2 bytes as a 16 bit signed integer
+* |1101____| - Read next 4 bytes as a 32 bit signed integer
+* |1110____| - Read next 8 bytes as a 64 bit signed integer
+* |11110000| - Read next 3 bytes as a 24 bit signed integer
+* |11111110| - Read next byte as an 8 bit signed integer
+* |1111xxxx| - (with xxxx between 0000 and 1101) immediate 4 bit integer. Unsigned integer from 0 to 12. The encoded value is actually from 1 to 13 because 0000 and 1111 can not be used, so 1 should be subtracted from the encoded 4 bit value to obtain the right value.
+
+*Raw Bytes* : After the special flag, the raw bytes of entry follow. The number of bytes was previously determined as part of the special flag.
+
