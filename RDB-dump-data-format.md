@@ -41,7 +41,7 @@ Represents aux fields.
 2. The second `STRING` represents aux value.
 For example:  
 ```
-auxKey='redis-ver', auxValue='3.9.102'
+auxKey='redis-ver', auxValue='4.0.2'
 auxKey='redis-bits', auxValue='64'
 auxKey='ctime', auxValue='1486560833'
 auxKey='used-mem', auxValue='568376'
