@@ -4,7 +4,7 @@
 RDB        =    'REDIS', $version, [AUX], {DBSELECT, [DBRESIZE], {RECORD}}, '0xFF', [$checksum]
 RECORD     =    [EXPIRED], KEY, VALUE
 DBSELECT   =    '0xFE', $length
-AUX        =    '0xFA', STRING, STRING                (*Introduced in rdb version 7*)
+AUX        =    {'0xFA', STRING, STRING}              (*Introduced in rdb version 7*)
 DBRESIZE   =    '0xFB', $length, $length              (*Introduced in rdb version 7*)
 EXPIRED    =    ('0xFD', $second) | ('0xFC', $millisecond)
 KEY        =    STRING
