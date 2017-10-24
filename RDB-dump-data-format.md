@@ -66,13 +66,15 @@ This is how $length works :
 1. One byte is read from the stream, and the two most significant bits are read.
 2. If starting bits are `00`, then the next 6 bits represent the length
 3. If starting bits are `01`, then an additional byte is read from the stream. The combined 14 bits represent the length
-4. If starting bits are `10`, then the remaining 6 bits are discarded. Additional 4 bytes are read from the stream, and those 4 bytes represent the length (in big endian format in RDB version 6)
-5. If starting bits are `11`, then the next object is encoded in a special format. The remaining 6 bits indicate the format. This encoding is generally used to store numbers as strings, or to store encoded strings. See 'STRING'
+4. If starting bits are `11`, then the next object is encoded in a special format. The remaining 6 bits indicate the format. This encoding is generally used to store numbers as strings, or to store encoded strings. See 'STRING'
+5. If read byte are `0x80` then read next 4 bytes represent the length
+6. If read byte are `0x81` then read next 8 bytes represent the length
 
 As a result of this encoding - 
 1. Numbers upto and including 63 can be stored in 1 byte
 2. Numbers upto and including 16383 can be stored in 2 bytes
 3. Numbers upto 2^32 -1 can be stored in 5 bytes
+4. Numbers upto 2^64 -1 can be stored in 9 bytes
 
 ## $checksum
 
