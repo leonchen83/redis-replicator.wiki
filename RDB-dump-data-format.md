@@ -29,7 +29,7 @@ STRING    =    $length, $string
 
 The 4 bytes store the version number of the rdb format. The 4 bytes are interpreted as ascii characters and then converted to an integer using string to integer conversion.  
 
-@00 00 00 03 # Version = 3@
+`00 00 00 03 # Version = 3`
 
 ## $millisecond
 
@@ -64,10 +64,10 @@ $length is used to store the length of the next object in the stream. $length is
 
 This is how $length works :
 * One byte is read from the stream, and the two most significant bits are read.
-* If starting bits are @00@, then the next 6 bits represent the length
-* If starting bits are @01@, then an additional byte is read from the stream. The combined 14 bits represent the length
-* If starting bits are @10@, then the remaining 6 bits are discarded. Additional 4 bytes are read from the stream, and those 4 bytes represent the length (in big endian format in RDB version 6)
-* If starting bits are @11@, then the next object is encoded in a special format. The remaining 6 bits indicate the format. This encoding is generally used to store numbers as strings, or to store encoded strings. See 'STRING'
+* If starting bits are `00`, then the next 6 bits represent the length
+* If starting bits are `01`, then an additional byte is read from the stream. The combined 14 bits represent the length
+* If starting bits are `10`, then the remaining 6 bits are discarded. Additional 4 bytes are read from the stream, and those 4 bytes represent the length (in big endian format in RDB version 6)
+* If starting bits are `11`, then the next object is encoded in a special format. The remaining 6 bits indicate the format. This encoding is generally used to store numbers as strings, or to store encoded strings. See 'STRING'
 
 As a result of this encoding - 
 * Numbers upto and including 63 can be stored in 1 byte
@@ -85,7 +85,7 @@ When checksum is disabled, this field will have zeroes.
 
 #### Integers as String
 
-First read the section "$length", specifically the part when the first two bits are @11@. In this case, the remaining 6 bits are read.
+First read the section "$length", specifically the part when the first two bits are `11`. In this case, the remaining 6 bits are read.
 If the value of those 6 bits is - 
 * 0 indicates that an 8 bit integer follows
 * 1 indicates that a 16 bit integer follows
@@ -93,21 +93,21 @@ If the value of those 6 bits is -
 
 #### Compressed Strings
 
-First read the section "$length", specifically the part when the first two bits are @11@. In this case, the remaining 6 bits are read.
+First read the section "$length", specifically the part when the first two bits are `11`. In this case, the remaining 6 bits are read.
 If the value of those 6 bits is 4, it indicates that a compressed string follows.
 
 The compressed string is read as follows - 
-* The compressed length @clen@ is read from the stream using "$length"
+* The compressed length `clen` is read from the stream using "$length"
 * The uncompressed length is read from the stream using "$length"
-* The next @clen@ bytes are read from the stream
+* The next `clen` bytes are read from the stream
 * Finally, these bytes are decompressed using LZF algorithm
 
 ## $list
 
 A redis list is represented as a sequence of strings.
 
-* First, the size of the list @size@ is read from the stream using "$length"
-* Next, @size@ strings are read from the stream using "STRING"
+* First, the size of the list `size` is read from the stream using "$length"
+* Next, @size` strings are read from the stream using "STRING"
 * The list is then re-constructed using these Strings
 
 ## $set
@@ -116,22 +116,22 @@ Sets are encoded exactly like lists.
 
 ## $zset
 
-* First, the size of the sorted set @size@ is read from the stream using "$length"  
-* Step 2, @size@ strings are read from the stream using "STRING"  
-* Step 3, read 1 byte as @double length@, and then read the @double length@ as string. then convert this string to double.  
+* First, the size of the sorted set `size` is read from the stream using "$length"  
+* Step 2, `size` strings are read from the stream using "STRING"  
+* Step 3, read 1 byte as `double length`, and then read the `double length` as string. then convert this string to double.  
 * The list is then re-constructed using step 2 and step 3.  
 
 ## $hash
 
-* First, the size of the hash @size@ is read from the stream using "$length"
-* Next, @ 2 * size @ strings are read from the stream using "STRING"
+* First, the size of the hash `size` is read from the stream using "$length"
+* Next, ` 2 * size ` strings are read from the stream using "STRING"
 * Alternate strings are key and values
-* For example, @ 2 us washington india delhi @ represents the map @{"us" => "washington", "india" => "delhi"}@
+* For example, ` 2 us washington india delhi ` represents the map `{"us" => "washington", "india" => "delhi"}`
 
 ## $zset2
 
-* First, the size of the sorted set @size@ is read from the stream using "$length"  
-* Step 2, @size@ strings are read from the stream using "STRING"  
+* First, the size of the sorted set `size` is read from the stream using "$length"  
+* Step 2, `size` strings are read from the stream using "STRING"  
 * Step 3, read 8 byte as double.  
 * The list is then re-constructed using step 2 and step 3.  
 
@@ -149,7 +149,7 @@ A $hashzipmap is a hashmap that has been serialized to a string. In essence, the
 To parse a zipmap, first a string is read from the stream using "STRING". This string is the envelope of the zipmap. The contents of this string represent the zipmap.
 
 The structure of a zipmap within this string is as follows - 
-@<zmlen><len>"foo"<len><free>"bar"<len>"hello"<len><free>"world"<zmend>@
+`<zmlen><len>"foo"<len><free>"bar"<len>"hello"<len><free>"world"<zmend>`
 
 * *zmlen* : Is a 1 byte length that holds the size of the zip map. If it is greater than or equal to 254, value is not used. You will have to iterate the entire zip map to find the length.
 * *len* : Is the length of the following string, which can be either a key or a value. This length is stored in either 1 byte or 5 bytes (yes, it differs from "$length" described above). If the first byte is between 0 and 252, that is the length of the zipmap. If the first byte is 253, then the next 4 bytes read as an unsigned integer represent the length of the zipmap. 254 and 255 are invalid values for this field.
@@ -157,24 +157,24 @@ The structure of a zipmap within this string is as follows -
 * *zmend* : Always 255. Indicates the end of the zipmap.
 
 *Worked Example*
-@18 02 06 4d 4b 44 31 47 36 01 00 32 05 59 4e 4e 58 4b 04 00 46 37 54 49 ff ..@
+`18 02 06 4d 4b 44 31 47 36 01 00 32 05 59 4e 4e 58 4b 04 00 46 37 54 49 ff ..`
 
-* Start by decoding this using "STRING". You will notice that @18@ is the length of the string. Accordingly, we will read the next 24 bytes i.e. upto @ff@
-* Now, we are parsing the string starting at @02 06... @ using the "Zipmap Encoding"
-* @02@ is the number of entries in the hashmap.
-* @06@ is the length of the next string. Since this is less than 254, we don't have to read any additional bytes
-* We read the next 6 bytes i.e. @4d 4b 44 31 47 36@ to get the key "MKD1G6"
-* @01@ is the length of the next string, which would be the value
-* @00@ is the number of free bytes
-* We read the next 1 byte(s), which is @0x32@. Thus, we get our value "2"
+* Start by decoding this using "STRING". You will notice that `18` is the length of the string. Accordingly, we will read the next 24 bytes i.e. upto `FF`
+* Now, we are parsing the string starting at `02 06... ` using the "$hashzipmap"
+* `02` is the number of entries in the hashmap.
+* `06` is the length of the next string. Since this is less than 254, we don't have to read any additional bytes
+* We read the next 6 bytes i.e. `4d 4b 44 31 47 36` to get the key "MKD1G6"
+* `01` is the length of the next string, which would be the value
+* `00` is the number of free bytes
+* We read the next 1 byte(s), which is `0x32`. Thus, we get our value "2"
 * In this case, the free bytes is 0, so we don't skip anything
-* @05@ is the length of the next string, in this case a key. 
-* We read the next 5 bytes @59 4e 4e 58 4b@, to get the key "YNNXK"
-* @04@ is the length of the next string, which is a value
-* @00@ is the number of free bytes after the value
-* We read the next 4 bytes i.e. @46 37 54 49@ to get the value "F7TI"
-* Finally, we encounter @FF@, which indicates the end of this zip map
-* Thus, this zip map represents the hash @{"MKD1G6" => "2", "YNNXK" => "F7TI"}@
+* `05` is the length of the next string, in this case a key. 
+* We read the next 5 bytes `59 4e 4e 58 4b`, to get the key "YNNXK"
+* `04` is the length of the next string, which is a value
+* `00` is the number of free bytes after the value
+* We read the next 4 bytes i.e. `46 37 54 49` to get the value "F7TI"
+* Finally, we encounter `FF`, which indicates the end of this zip map
+* Thus, this zip map represents the hash `{"MKD1G6" => "2", "YNNXK" => "F7TI"}`
 
 ## $listziplist
 
@@ -183,16 +183,16 @@ A $listziplist is a list that has been serialized to a string. In essence, the e
 To parse a ziplist, first a string is read from thee stream using "STRING". This string is the envelope of the ziplist. The contents of this string represent the ziplist.
 
 The structure of a ziplist within this string is as follows -
-@<zlbytes><zltail><zllen><entry><entry><zlend>@
+`<zlbytes><zltail><zllen><entry><entry><zlend>`
 
 * *zlbytes* : This is a 4 byte unsigned integer representing the total size in bytes of the zip list. The 4 bytes are in little endian format - the least signinficant bit comes first.
 * *zltail* : This is a 4 byte unsigned integer in little endian format. It represents the offset to the tail (i.e. last) entry in the zip list
 * *zllen* : This is a 2 byte unsigned integer in little endian format. It represents the number of entries in this zip list
 * *entry* : An entry represents an element in the zip list. Details below
-* *zlend* : Is always equal to @255@. It represents the end of the zip list.
+* *zlend* : Is always equal to `255`. It represents the end of the zip list.
 
 Each entry in the zip list has the following format :
-@<length-prev-entry><special-flag><raw-bytes-of-entry>@
+`<length-prev-entry><special-flag><raw-bytes-of-entry>`
 
 *length-prev-entry* : This field stores the length of the previous entry, or 0 if this is the first entry. This allows easy traversal of the list in the reverse direction. This length is stored in either 1 byte or in 5 bytes. If the first byte is less than or equal to 253, it is considered as the length. If the first byte is 254, then the next 4 bytes are used to store the length. The 4 bytes are read as an unsigned integer.
 
@@ -218,26 +218,26 @@ The various encodings of this flag are shown below :
 
 </pre>
 
-* Start by decoding this using "STRING". @23@ is the length of the string, therefore we will read the next 35 bytes till @ff@
-* Now, we are parsing the string starting at @23 00 00 ...@ using "Ziplist encoding"
-* The first 4 bytes @23 00 00 00@ represent the total length in bytes of this ziplist. Notice that this is in little endian format
-* The next 4 bytes @1e 00 00 00@ represent the offset to the tail entry. @1e@ = 30, and this is a 0 based offset. 0th position = @23@, 1st position = @00@ and so on. It follows that the last entry starts at @04 c0 3f 00 ..@
-* The next 2 bytes @04 00@ represent the number of entries in this list.
+* Start by decoding this using "STRING". `23` is the length of the string, therefore we will read the next 35 bytes till `FF`
+* Now, we are parsing the string starting at @23 00 00 ...@ using "$hashzipmap"
+* The first 4 bytes `23 00 00 00` represent the total length in bytes of this ziplist. Notice that this is in little endian format
+* The next 4 bytes `1e 00 00 00` represent the offset to the tail entry. `1e` = 30, and this is a 0 based offset. 0th position = `23`, 1st position = `00` and so on. It follows that the last entry starts at `04 c0 3f 00 ..`
+* The next 2 bytes `04 00` represent the number of entries in this list.
 * From now on, we start reading the entries
-* @00@ represents the length of previous entry. 0 indicates this is the first entry.
-* @e0@ is the special flag. Since it starts with the bit pattern @1110____@, we read the next 8 bytes as an integer. This is the first entry of the list.
+* `00` represents the length of previous entry. 0 indicates this is the first entry.
+* `e0` is the special flag. Since it starts with the bit pattern `1110____`, we read the next 8 bytes as an integer. This is the first entry of the list.
 * We now start the second entry
-* @0a@ is the length of the previous entry. 10 bytes = 1 byte for prev. length + 1 byte for special flag + 8 bytes for integer.
-* @d0@ is the special flag. Since it starts with the bit pattern @1101____@, we read the next 4 bytes as an integer. This is the second entry of the list
+* `0a` is the length of the previous entry. 10 bytes = 1 byte for prev. length + 1 byte for special flag + 8 bytes for integer.
+* `d0` is the special flag. Since it starts with the bit pattern `1101____`, we read the next 4 bytes as an integer. This is the second entry of the list
 * We now start the third entry
-* @06@ is the length of previous entry. 6 bytes = 1 byte for prev. length + 1 byte for special flag + 4 bytes for integer
-* @c0@ is the special flag. Since it starts with the bit pattern @1100____@, we read the next 2 bytes as an integer. This is the third entry of the list
+* `06` is the length of previous entry. 6 bytes = 1 byte for prev. length + 1 byte for special flag + 4 bytes for integer
+* `c0` is the special flag. Since it starts with the bit pattern `1100____`, we read the next 2 bytes as an integer. This is the third entry of the list
 * We now start the last entry
-* @04@ is length of previous entry
-* @c0@ indicates a 2 byte number
+* `04` is length of previous entry
+* `c0` indicates a 2 byte number
 * We read the next 2 bytes, which gives us our fourth entry
-* Finally, we encounter @ff@, which tells us we have consumed all elements in this ziplist.
-* Thus, this ziplist stores the values @[0x7fffffffffffffff, 65535, 16380, 63]
+* Finally, we encounter `ff`, which tells us we have consumed all elements in this ziplist.
+* Thus, this ziplist stores the values `[0x7fffffffffffffff, 65535, 16380, 63]`
 
 ## $setintset
 
@@ -250,21 +250,21 @@ An Intset has an external interface of a Set.
 To parse an Intset, first a string is read from thee stream using "STRING". This string is the envelope of the Intset. The contents of this string represent the Intset.
 
 Within this string, the Intset has a very simple layout :
-@<encoding><length-of-contents><contents>@
+`<encoding><length-of-contents><contents>`
 
 * *encoding* : is a 32 bit unsigned integer. It has 3 possible values - 2, 4 or 8. It indicates the size in bytes of each integer stored in contents. And yes, this is wasteful - we could have stored the same information in 2 bits.
 * *length-of-contents* : is a 32 bit unsigned integer, and indicates the length of the contents array
 * *contents* : is an array of $length-of-contents bytes. It contains the binary tree of integers
 
 *Example*
-@14 04 00 00 00 03 00 00 00 fc ff 00 00 fd ff 00 00 fe ff 00 00 ...@
+`14 04 00 00 00 03 00 00 00 fc ff 00 00 fd ff 00 00 fe ff 00 00 ...`
 
-* Start by decoding this using "STRING". @14@ is the length of the string, therefore we will read the next 20 bytes till @00@
-* Now, we start interpreting the string starting at @04 00 00 ... @
-* The first 4 bytes @04 00 00 00@ is the encoding. Since this evaluates to 4, we know we are dealing with 32 bit integers
-* The next 4 bytes @03 00 00 00@ is the length of contents. So, we know we are dealing with 3 integers, each 4 byte long
+* Start by decoding this using "STRING". `14` is the length of the string, therefore we will read the next 20 bytes till `00`
+* Now, we start interpreting the string starting at `04 00 00 ... `
+* The first 4 bytes `04 00 00 00` is the encoding. Since this evaluates to 4, we know we are dealing with 32 bit integers
+* The next 4 bytes `03 00 00 00` is the length of contents. So, we know we are dealing with 3 integers, each 4 byte long
 * From now on, we read in groups of 4 bytes, and convert it into a unsigned integer
-* Thus, our intset looks like - @0x0000FFFC, 0x0000FFFD, 0x0000FFFE@. Notice that the integers are in little endian format i.e. least significant bit came first.
+* Thus, our intset looks like - `0x0000FFFC, 0x0000FFFD, 0x0000FFFE`. Notice that the integers are in little endian format i.e. least significant bit came first.
 
 ## $zsetziplist
 
