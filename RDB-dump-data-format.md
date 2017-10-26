@@ -38,7 +38,7 @@ The `$length` represents the selected db number.
 
 Represents aux fields.  
 1. The firset `$string` represents aux key.
-2. The second `$string` represents aux value.
+2. The second `$string` represents aux value.  
 For example:  
 ```
 auxKey='redis-ver', auxValue='4.0.2'
