@@ -257,10 +257,10 @@ The structure of a ziplist within this string is as follows -
 4. **entry** : An entry represents an element in the zip list. Details below
 5. **zlend** : Is always equal to `255`. It represents the end of the zip list.
 
-Each entry in the zip list has the following format :
+Each `entry` in the zip list has the following format :
 `<length-prev-entry><special-flag><raw-bytes-of-entry>`
 
-1. **length-prev-entry** : This field stores the length of the previous entry, or 0 if this is the first entry. This allows easy traversal of the list in the reverse direction. This length is stored in either 1 byte or in 5 bytes. If the first byte is less than or equal to 253, it is considered as the length. If the first byte is 254, then the next 4 bytes are used to store the length. The 4 bytes are read as an unsigned integer.
+1. **length-prev-entry** : This field stores the length of the previous `entry`, or 0 if this is the first `entry`. This allows easy traversal of the list in the reverse direction. This length is stored in either 1 byte or in 5 bytes. If the first byte is less than or equal to 253, it is considered as the length. If the first byte is 254, then the next 4 bytes are used to store the length. The 4 bytes are read as an unsigned integer.
 
 2. **Special flag** : This flag indicates whether the entry is a string or an integer. It also indicates the length of the string, or the size of the integer. 
 The various encodings of this flag are shown below :
@@ -369,10 +369,10 @@ The explanation of step 3.
 4. **entry** : An entry represents an element in the zip list. Details below
 5. **zlend** : Is always equal to `255`. It represents the end of the zip list.
 
-Each entry in the zip list has the following format :
+Each `entry` in the zip list has the following format :
 `<length-prev-entry><special-flag><raw-bytes-of-entry>`
 
-1. **length-prev-entry** : This field stores the length of the previous entry, or 0 if this is the first entry. This allows easy traversal of the list in the reverse direction. This length is stored in either 1 byte or in 5 bytes. If the first byte is less than or equal to 253, it is considered as the length. If the first byte is 254, then the next 4 bytes are used to store the length. The 4 bytes are read as an unsigned integer.
+1. **length-prev-entry** : This field stores the length of the previous `entry`, or 0 if this is the first `entry`. This allows easy traversal of the list in the reverse direction. This length is stored in either 1 byte or in 5 bytes. If the first byte is less than or equal to 253, it is considered as the length. If the first byte is 254, then the next 4 bytes are used to store the length. The 4 bytes are read as an unsigned integer.
 
 2. **Special flag** : This flag indicates whether the entry is a string or an integer. It also indicates the length of the string, or the size of the integer. 
 The various encodings of this flag are shown below :
