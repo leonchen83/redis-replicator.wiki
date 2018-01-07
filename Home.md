@@ -3,7 +3,7 @@
     <dependency>
         <groupId>com.moilioncircle</groupId>
         <artifactId>redis-replicator</artifactId>
-        <version>2.4.5</version>
+        <version>2.4.6</version>
     </dependency>
 ```
 
