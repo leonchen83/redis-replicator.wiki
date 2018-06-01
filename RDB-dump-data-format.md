@@ -3,12 +3,15 @@
 # The [E-BNF](https://en.wikipedia.org/wiki/Extended_Backus%E2%80%93Naur_form)  
 
 ```
-RDB        =    'REDIS', $version, [AUX], {DBSELECT, [DBRESIZE], {RECORD}}, '0xFF', [$checksum];
-RECORD     =    [EXPIRED], KEY, VALUE;
+RDB        =    'REDIS', $version, [AUX], [MODULE_AUX], {DBSELECT, [DBRESIZE], {RECORD}}, '0xFF', [$checksum];
+RECORD     =    [EXPIRED], [IDLE | FREQ], KEY, VALUE;
 DBSELECT   =    '0xFE', $length;
 AUX        =    {'0xFA', $string, $string};            (*Introduced in rdb version 7*)
+MODULE_AUX =    {'0xF7', $length};                     (*Introduced in rdb version 9*)
 DBRESIZE   =    '0xFB', $length, $length;              (*Introduced in rdb version 7*)
 EXPIRED    =    ('0xFD', $second) | ('0xFC', $millisecond);
+IDLE       =    {'0xF8', $value-type};                 (*Introduced in rdb version 9*)
+FREQ       =    {'0xF9', $length};                     (*Introduced in rdb version 9*)
 KEY        =    $string;
 VALUE      =    $value-type, ( $string
                              | $list
@@ -23,7 +26,9 @@ VALUE      =    $value-type, ( $string
                              | $setintset
                              | $zsetziplist
                              | $hashziplist
-                             | $listquicklist);        (*Introduced in rdb version 7*)
+                             | $listquicklist          (*Introduced in rdb version 7*)
+                             | $streamlistpacks);      (*Introduced in rdb version 9*)
+
 ```
 
 ## RECORD
@@ -61,6 +66,15 @@ auxKey='repl-stream-db', auxValue='0'
 
 Expired by `$second` or by `$millisecond`
 
+## MODULE_AUX
+check if specified module exist. but only compare module name except module version.  
+
+## FREQ
+LFU `TODO`  
+  
+## IDLE
+LRU `TODO`  
+  
 ## $version
 
 The 4 bytes store the version number of the rdb format. The 4 bytes are interpreted as ascii characters and then converted to an integer using string to integer conversion.  
@@ -93,6 +107,7 @@ A 1 byte flag indicates encoding used to save the Value.
 * 12 = `$zsetziplist`
 * 13 = `$hashziplist`
 * 14 = `$listquicklist`
+* 15 = `$streamlistpacks`
 
 ## $length
 
@@ -388,6 +403,9 @@ The various encodings of this flag are shown below :
 
 3. **Raw Bytes** : After the special flag, the raw bytes of entry follow. The number of bytes was previously determined as part of the special flag.
 
+## $streamlistpacks  
+`TODO`  
+  
 ## $checksum
 
 Starting with RDB Version 5, an 8 byte CRC 64 checksum is added to the end of the file. It is possible to disable this checksum via a parameter in redis.conf.
