@@ -7,7 +7,7 @@ RDB        =    'REDIS', $version, [AUX], [MODULE_AUX], {DBSELECT, [DBRESIZE], {
 RECORD     =    [EXPIRED], [IDLE | FREQ], KEY, VALUE;
 DBSELECT   =    '0xFE', $length;
 AUX        =    '0xFA', $string, $string;              (*Introduced in rdb version 7*)
-MODULE_AUX =    '0xF7', $length $module2;              (*Introduced in rdb version 9*)
+MODULE_AUX =    '0xF7', $module2;                      (*Introduced in rdb version 9*)
 DBRESIZE   =    '0xFB', $length, $length;              (*Introduced in rdb version 7*)
 EXPIRED    =    ('0xFD', $second) | ('0xFC', $millisecond);
 IDLE       =    '0xF8', $value-type;                   (*Introduced in rdb version 9*)
@@ -68,7 +68,7 @@ Expired by `$second` or by `$millisecond`
 
 ## MODULE_AUX
 Check if specified module exist. but only compare module name except module version.  
-Useless in rdb version 9.  
+Useless in rdb version 9. more details please refer to `$module2`.  
 ## FREQ
 Read 1 byte int value. represent the frequency of the key operating.  
   
@@ -404,7 +404,84 @@ The various encodings of this flag are shown below :
 3. **Raw Bytes** : After the special flag, the raw bytes of entry follow. The number of bytes was previously determined as part of the special flag.
 
 ## $streamlistpacks  
-`TODO`  
+
+### $listpack
+The listpack format is like the following:  
+<total-bytes><num-elements><listpack-entry>...<listpack-entry><lpend>  
+`total-bytes` : 4 bytes unsigned integer.  
+`num-elements` : 2 bytes unsigned integer.  
+`listpack-entry` as following:  
+<encoding-type><element-data><element-tot-len>  
+The encoding type is basically useful to understand what kind of data follows since strings can be encoded as little endian integers, and strings can have multiple string length fields bits in order to reduce space usage. The element data is the data itself, like an integer or an array of bytes representing a string. Finally the element total length, is used in order to traverse the list backward from the end of the listpack to its head, and is needed since otherwise there is no unique way to parse the entry from right to left, so we need to be able to jump to the left of the specified amount of bytes.  
+<encoding-type> :  
+|0xxxxxxx| 7 bit unsigned integer  
+|10xxxxxx| 6 bit unsigned integer as string length. then read the `length` bytes as string.  
+|110xxxxx|xxxxxxxx| 13 bit signed integer.  
+|1110xxxx|xxxxxxxx| string with length up to 4095.  
+|11110001|xxxxxxxx|xxxxxxxx| next 2 bytes as 16bit int.  
+|11110010|xxxxxxxx|xxxxxxxx|xxxxxxxx| next 3 bytes as 24bit int.  
+|11110011|xxxxxxxx|xxxxxxxx|xxxxxxxx|xxxxxxxx| next 4 bytes as 32bit int.  
+|11110100|xxxxxxxx|xxxxxxxx|xxxxxxxx|xxxxxxxx|xxxxxxxx|xxxxxxxx|xxxxxxxx|xxxxxxxx| next 8 bytes as 64bit long.  
+|11110000|xxxxxxxx|xxxxxxxx|xxxxxxxx|xxxxxxxx| next 4 bytes as string length. then read the `length` bytes as string.  
+<element-tot-len> :  
+For example, 500, two bytes will be required. The binary representation of 500 is the following:  
+`111110100`  
+We can split the representation in two 7-bit halves:  
+`0000011 1110100`  
+Note that, since we parse the entry length from right to left, the entry is stored in big endian (but it's not vanilla big endian since only 7 bits are used and the 8th bit is used to signal the more bytes condition).  
+  
+However we need to also add the bit to signal if there are more bytes, so the final representation will be:  
+```
+[0]0000011          [1]1110100
+ |                   |
+ `- no more bytes    `- more bytes to the left!
+```
+The actual encoding will be:  
+`"\xf4\x03" -- 500 bytes entry length`  
+  
+### $stream
+<listpack-length><stream-id><listpack><lpend>...<stream-id><listpack><lpend><active-len><last-id><group-length><group>...<group>  
+Read `$length` as listpack-length.  
+Read 16 bytes as `stream-id`.  
+Read `$string` as listpack. the listpack format discribed in above.  
+The first stream entry named `Master Entry` as following:  
+```
+ +-------+---------+------------+---------+--/--+---------+---------+-+-----+--------+-------+-/-+-------+--------+
+ | count | deleted | num-fields | field_1 | field_2 | ... | field_N |0|flags|entry-id|value-1|...|value-N|lp-count|
+ +-------+---------+------------+---------+--/--+---------+---------+-+-----+--------+-------+-/-+-------+--------+
+```
+Notice that every element is a `<listpack-entry>` discribed in `$listpack`  
+  
+Other stream entry's format is like the following:  
+```
++----------+-------+-------+-/-+-------+-------+--------+
+|num-fields|field-1|value-1|...|field-N|value-N|lp-count|
++----------+-------+-------+-/-+-------+-------+--------+
+```
+`<lpend>` : 0xff  
+`<active-len>` : `$length`, the active length of stream entries.  
+`<last-id>` : 16 bytes as last entry's stream-id  
+`<group-length>` : `$length`  
+  
+<group> discribed as following:  
+<group-name><group-last-id><gpel-length><gpel>...<gpel><consumer-length><consumer>...<consumer>  
+`<group-name>` : `$string`  
+`<group-last-id>` : 16 bytes as group last entry's stream-id  
+`<gpel-length>` : `$length`  
+  
+`<gpel>` discribed as following:  
+<entry-id><delivery-time><delivery-count>  
+`<entry-id>` : 16 bytes as entry's stream-id  
+`<delivery-time>` : `$millisecond`  
+`<delivery-count>` : `$length`  
+`<consumer-length>` : `$length`  
+  
+`consumer` discribed as following:  
+<consumer-name><seen-time><cpel-len><entry-id>...<entry-id>  
+`<consumer-name>` : `$string`  
+`<seen-time>` : `$millisecond`  
+`<cpel-len>` : `$length`  
+`<entry-id>` : 16 bytes as entry's stream-id  
   
 ## $checksum
 
