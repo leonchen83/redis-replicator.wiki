@@ -6,12 +6,12 @@
 RDB        =    'REDIS', $version, [AUX], [MODULE_AUX], {DBSELECT, [DBRESIZE], {RECORD}}, '0xFF', [$checksum];
 RECORD     =    [EXPIRED], [IDLE | FREQ], KEY, VALUE;
 DBSELECT   =    '0xFE', $length;
-AUX        =    {'0xFA', $string, $string};            (*Introduced in rdb version 7*)
-MODULE_AUX =    {'0xF7', $length};                     (*Introduced in rdb version 9*)
+AUX        =    '0xFA', $string, $string;              (*Introduced in rdb version 7*)
+MODULE_AUX =    '0xF7', $length $module2;              (*Introduced in rdb version 9*)
 DBRESIZE   =    '0xFB', $length, $length;              (*Introduced in rdb version 7*)
 EXPIRED    =    ('0xFD', $second) | ('0xFC', $millisecond);
-IDLE       =    {'0xF8', $value-type};                 (*Introduced in rdb version 9*)
-FREQ       =    {'0xF9', $length};                     (*Introduced in rdb version 9*)
+IDLE       =    '0xF8', $value-type;                   (*Introduced in rdb version 9*)
+FREQ       =    '0xF9', $length;                       (*Introduced in rdb version 9*)
 KEY        =    $string;
 VALUE      =    $value-type, ( $string
                              | $list
@@ -67,13 +67,13 @@ auxKey='repl-stream-db', auxValue='0'
 Expired by `$second` or by `$millisecond`
 
 ## MODULE_AUX
-check if specified module exist. but only compare module name except module version.  
-
+Check if specified module exist. but only compare module name except module version.  
+Useless in rdb version 9.  
 ## FREQ
-LFU `TODO`  
+Read 1 byte int value. represent the frequency of the key operating.  
   
 ## IDLE
-LRU `TODO`  
+The `$length` represent the idle seconds of the key.  
   
 ## $version
 
