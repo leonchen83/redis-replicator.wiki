@@ -442,8 +442,10 @@ However we need to also add the bit to signal if there are more bytes, so the fi
 The actual encoding will be:  
 `"\xf4\x03" -- 500 bytes entry length`  
   
+`<lpend>` : 0xff  
+  
 ### $stream
-`<listpack-length><stream-id><listpack><lpend>...<stream-id><listpack><lpend><active-len><last-id><group-length><group>...<group>`  
+`<listpack-length><stream-id><listpack>...<stream-id><listpack><active-len><last-id><group-length><group>...<group>`  
 Read `$length` as listpack-length.  
 Read 16 bytes as `stream-id`.  
 Read `$string` as listpack. the listpack format discribed in above.  
@@ -465,7 +467,7 @@ Other stream entry's format is like the following:
 |num-fields|field-1|value-1|...|field-N|value-N|lp-count|
 +----------+-------+-------+-/-+-------+-------+--------+
 ```
-`<lpend>` : 0xff  
+  
 `<active-len>` : `$length`, the active length of stream entries.  
 `<last-id>` : 16 bytes as last entry's stream-id  
 `<group-length>` : `$length`  
