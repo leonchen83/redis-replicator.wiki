@@ -39,9 +39,11 @@ Redis-replicator-2.6.x以前的版本， 采用的log框架是`commons-logging`,
         </dependency>
 ```
 ### 日志实现框架是logback
+```xml  
         <dependency>
             <groupId>ch.qos.logback</groupId>
             <artifactId>logback-classic</artifactId>
             <!-- 版本要1.3.x以上 -->
             <version>1.3.0-alpha4</version>
         </dependency>
+```
