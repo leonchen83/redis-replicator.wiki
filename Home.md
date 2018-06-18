@@ -15,3 +15,27 @@
 |  \[2.6, 4.0.x\]           |       \[2.3.0, 2.5.0\]    |  
 |  \[2.6, 4.0-RC3\]         |       \[2.1.0, 2.2.0\]    |  
 |  \[2.6, 3.2.x\]           |  \[1.0.18\](不再提供支持)  |  
+
+# 迁移Redis-replicator到2.6.x
+  
+Redis-replicator-2.6.x以前的版本， 采用的log框架是`commons-logging`, 在2.6.x之后，为了更好的支持jdk9的模块化, 将日志框架替换成`slf4j-api-1.8.0-beat2` 那么针对不同的日志实现需要的迁移方式也是不同的  
+  
+### 日志实现框架是log4j2
+需要将  
+```xml  
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-jcl</artifactId>
+            <version>2.6.1</version>
+        </dependency>
+```
+替换为  
+```xml  
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-slf4j-impl</artifactId>
+            <!-- 版本要高一些才支持slf4j-api-1.8.0-beat2 -->
+            <version>2.11.0</version>
+        </dependency>
+```
+### 日志实现框架是logback
