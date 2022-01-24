@@ -3,11 +3,12 @@
 # The [E-BNF](https://en.wikipedia.org/wiki/Extended_Backus%E2%80%93Naur_form)  
 
 ```
-RDB        =    'REDIS', $version, [AUX], [MODULE_AUX], {DBSELECT, [DBRESIZE], {RECORD}}, '0xFF', [$checksum];
+RDB        =    'REDIS', $version, [AUX], [MODULE_AUX], [FUNCTION], {DBSELECT, [DBRESIZE], {RECORD}}, '0xFF', [$checksum];
 RECORD     =    [EXPIRED], [IDLE | FREQ], KEY, VALUE;
 DBSELECT   =    '0xFE', $length;
 AUX        =    '0xFA', $string, $string;              (*Introduced in rdb version 7*)
 MODULE_AUX =    '0xF7', $module2;                      (*Introduced in rdb version 9*)
+FUNCTION   =    '0xF6', $function;                     (*Introduced in rdb version 10*)
 DBRESIZE   =    '0xFB', $length, $length;              (*Introduced in rdb version 7*)
 EXPIRED    =    ('0xFD', $second) | ('0xFC', $millisecond);
 IDLE       =    '0xF8', $value-type;                   (*Introduced in rdb version 9*)
@@ -28,6 +29,9 @@ VALUE      =    $value-type, ( $string
                              | $hashziplist
                              | $listquicklist          (*Introduced in rdb version 7*)
                              | $streamlistpacks);      (*Introduced in rdb version 9*)
+                             | $zsetlistpack);         (*Introduced in rdb version 10*)
+                             | $hashlistpack);         (*Introduced in rdb version 10*)
+                             | $listquicklist2);       (*Introduced in rdb version 10*)
 
 ```
 
