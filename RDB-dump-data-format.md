@@ -32,6 +32,7 @@ VALUE      =    $value-type, ( $string
                              | $zsetlistpack);         (*Introduced in rdb version 10*)
                              | $hashlistpack);         (*Introduced in rdb version 10*)
                              | $listquicklist2);       (*Introduced in rdb version 10*)
+                             | $streamlistpacks2);       (*Introduced in rdb version 10*)
 
 ```
 
